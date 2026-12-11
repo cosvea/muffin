@@ -201,10 +201,10 @@ map.on('load',async()=>{
  const c=C();
  // 전 세계 나라 실루엣 (한국 근처는 아래 더 자세한 자료가 덮어 그림)
  if(world){map.addSource('world',{type:'geojson',data:world,tolerance:.6,maxzoom:6});
-  map.addLayer({id:'world-f',type:'fill',source:'world',paint:{'fill-color':c.nb}});
-  map.addLayer({id:'world-l',type:'line',source:'world',paint:{'line-color':c.nbl,'line-width':.8}})}
+  map.addLayer({id:'world-f',type:'fill',source:'world',paint:{'fill-color':c.land}});
+  map.addLayer({id:'world-l',type:'line',source:'world',paint:{'line-color':c.line,'line-width':['interpolate',['linear'],['zoom'],1,.5,6,1.2]}})}
  if(asia){map.addSource('asia',{type:'geojson',data:asia,tolerance:.5,maxzoom:9});
-  map.addLayer({id:'asia-f',type:'fill',source:'asia',paint:{'fill-color':c.nb,'fill-antialias':true}});
+  map.addLayer({id:'asia-f',type:'fill',source:'asia',paint:{'fill-color':c.land,'fill-antialias':true}});
 }
  if(kr){geo=kr;map.addSource('kr',{type:'geojson',data:kr,tolerance:.4,maxzoom:11});
   map.addLayer({id:'kr-f',type:'fill',source:'kr',paint:{'fill-color':c.land}});
@@ -287,13 +287,28 @@ async function addDetail(){
    layout:{'text-field':NAME,'text-font':['HEEJOY Bold'],'text-size':12.5,'text-padding':6},paint:{'text-color':'#5d6576','text-halo-color':'#ffffff','text-halo-width':1.6}},map.getLayer('lbl3')?'lbl3':undefined);
   map.addLayer({id:'d-housenum',source:'ofm','source-layer':'housenumber',minzoom:17.2,type:'symbol',
    layout:{'text-field':['get','housenumber'],'text-font':['HEEJOY Bold'],'text-size':10.5,'text-padding':2},paint:{'text-color':'#9aa3b5','text-halo-color':'#ffffff','text-halo-width':1.2}},map.getLayer('d-poi')?'d-poi':undefined);
+  // ── 다른 나라도 한국과 똑같이: 도시·동네 이름, 큰 도로, 행정 경계 ──
+  // 한국 안은 앱에 들어 있는 자료(시도·시군구·읍면동, 도로)를 쓰므로 겹치지 않게 한국 밖에서만 그림
+  const KR={type:'Polygon',coordinates:[[[124.5,33],[131.95,33],[131.95,38.7],[128.45,38.7],[127.9,38.35],[127.1,38.3],[126.65,37.95],[126.1,37.75],[124.5,37.9],[124.5,33]]]};
+  const outKR=['!',['within',KR]];
+  add({id:'d-admin','source-layer':'boundary',minzoom:4.5,type:'line',filter:['all',['==',['get','admin_level'],4],['!=',['get','maritime'],1],outKR],
+   paint:{'line-color':'#c9d0da','line-width':['interpolate',['linear'],['zoom'],5,.6,10,1.4],'line-dasharray':[3,2]}});
+  add({id:'d-road-far','source-layer':'transportation',minzoom:5,maxzoom:10.2,type:'line',filter:['all',cls('motorway','trunk','primary'),outKR],layout:lay,
+   paint:{'line-color':['case',big,'#f29d00','#c3cad6'],'line-width':['interpolate',['linear'],['zoom'],5,['case',big,.8,.4],10,['case',big,2.4,1.2]]}});
+  const placeLay=(id,klass,mn,mx,s1,s2,col)=>map.addLayer({id,source:'ofm','source-layer':'place',minzoom:mn,maxzoom:mx,type:'symbol',filter:['all',['match',['get','class'],klass,true,false],outKR],
+   layout:{'text-field':NAME,'text-font':['HEEJOY Bold'],'text-size':['interpolate',['linear'],['zoom'],mn,s1,mx,s2],'symbol-sort-key':['coalesce',['get','rank'],99],'text-padding':4,'text-max-width':8},
+   paint:{'text-color':col,'text-halo-color':'#ffffff','text-halo-width':1.6}},map.getLayer('lbl3')?'lbl3':undefined);
+  placeLay('d-state',['state','province'],4.5,7.5,13,15,'#13161d');
+  placeLay('d-city',['city'],4,14,12.5,17,'#13161d');
+  placeLay('d-town',['town'],7,15,12,15,'#13161d');
+  placeLay('d-suburb',['suburb','quarter'],10.5,16,12,14,'#5d6576');
   // 자세한 도로가 보이는 확대 정도부터는 앱에 들어 있던 굵은 도로는 숨김
   for(const id of['rd-s','rd-m'])if(map.getLayer(id))map.setLayerZoomRange(id,0,10.2);
   map.setMaxZoom(18);
  }catch(_){}
 }
 function recolor(){if(!map.isStyleLoaded())return;const c=C();const sp=(l,p,v)=>{if(map.getLayer(l))map.setPaintProperty(l,p,v)};
- sp('bg','background-color',c.sea);sp('asia-f','fill-color',c.nb);sp('asia-l','line-color',c.nbl);sp('kr-f','fill-color',c.land);sp('kr-l','line-color',c.line);sp('rd-s','line-color',c.road);for(const l of['lbl1','lbl2','lbl3'])sp(l,'text-halo-color',c.land);}
+ sp('bg','background-color',c.sea);sp('asia-f','fill-color',c.land);sp('asia-l','line-color',c.nbl);sp('kr-f','fill-color',c.land);sp('kr-l','line-color',c.line);sp('rd-s','line-color',c.road);for(const l of['lbl1','lbl2','lbl3'])sp(l,'text-halo-color',c.land);}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);
 new MutationObserver(recolor).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
