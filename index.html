@@ -787,9 +787,11 @@ function backProfile(){
 
 // ── 안내 4장 + 로그인 ──
 // Claude 안에서는 Claude 계정으로 이미 로그인된 것으로 보고, 웹사이트에서는 Firebase의 Google 로그인을 씀
-const FIREBASE_CONFIG=null;// ← Firebase에서 받은 설정을 여기에 붙여 넣으면 Google 로그인이 켜져요
+const FIREBASE_CONFIG={apiKey:"AIzaSyDddzTppgTa6LmDBghAmVF16rZpsBQflmQ",authDomain:"muffin-91e79.firebaseapp.com",projectId:"muffin-91e79",
+ storageBucket:"muffin-91e79.firebasestorage.app",messagingSenderId:"434665296508",appId:"1:434665296508:web:b9ebf66a798d153a2a2ff9"};// 웹에 공개돼도 되는 값 (보안은 Firestore 규칙이 지켜요)
 const inClaude=!!(window.claude&&window.claude.use);
-let fbUser=null,fbAuth=null,obPage=-1;
+let fbUser=null,fbAuth=null,fs=null,obPage=-1;
+const fbOn=!inClaude&&!!FIREBASE_CONFIG;// 웹사이트에서 Firebase를 쓰는지
 const ob=$('ob'),pages=[...ob.querySelectorAll('.obp')],dots=[...$('obdots').children];
 function obShow(n){obPage=n;pages.forEach((p,i)=>{p.classList.toggle('on',i===n);p.classList.toggle('gone',i<n)});dots.forEach((d,i)=>d.classList.toggle('on',i===Math.min(n,3)));$('obdots').style.display=n===4?'none':''}
 function obOpen(){ob.classList.remove('off');obShow(0)}
@@ -799,11 +801,12 @@ ob.addEventListener('click',e=>{if(e.target.closest('button'))return;if(obPage>=
 ob.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' '||e.key==='ArrowRight')&&obPage>=1&&obPage<=3){e.preventDefault();obShow(obPage+1)}});
 ob.tabIndex=-1;
 function loadScript(src){return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
-async function fbInit(){
- if(fbAuth||!FIREBASE_CONFIG)return fbAuth;
+let fbReady=null;
+function fbInit(){if(!FIREBASE_CONFIG)return Promise.resolve(null);return fbReady||(fbReady=fbInit_())}// 여러 곳에서 불러도 한 번만 준비
+async function fbInit_(){
  const V='https://cdn.jsdelivr.net/npm/firebase@10.14.1/';
- await loadScript(V+'firebase-app-compat.js');await loadScript(V+'firebase-auth-compat.js');
- firebase.initializeApp(FIREBASE_CONFIG);fbAuth=firebase.auth();
+ await loadScript(V+'firebase-app-compat.js');await Promise.all([loadScript(V+'firebase-auth-compat.js'),loadScript(V+'firebase-firestore-compat.js')]);
+ firebase.initializeApp(FIREBASE_CONFIG);fbAuth=firebase.auth();fs=firebase.firestore();try{await fs.enablePersistence({synchronizeTabs:true})}catch(_){}
  await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
  try{await fbAuth.getRedirectResult()}catch(_){}
  return fbAuth;
@@ -816,10 +819,10 @@ $('oblogin').onclick=async e=>{
  $('oblogin').disabled=true;msg.textContent='로그인 창을 여는 중…';
  try{
   const a=await fbInit();const prov=new firebase.auth.GoogleAuthProvider();
-  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  if(standalone)await a.signInWithRedirect(prov);
-  else{try{await a.signInWithPopup(prov)}catch(err){if(/popup/.test(err.code||''))await a.signInWithRedirect(prov);else throw err}}
- }catch(err){msg.textContent='로그인하지 못했어요. 다시 시도해 주세요.';$('oblogin').disabled=false}
+  prov.setCustomParameters({prompt:'select_account'});
+  // 팝업 로그인을 먼저 쓰고(아이폰 Safari는 다른 주소로 넘어갔다 오는 방식이 자주 막혀요), 팝업이 막히면 그때 넘어가는 방식으로
+  try{await a.signInWithPopup(prov)}catch(err){if(/popup-blocked|operation-not-supported/.test(err.code||''))await a.signInWithRedirect(prov);else if(!/popup-closed|cancelled-popup/.test(err.code||''))throw err;else{msg.textContent='';$('oblogin').disabled=false;return}}
+ }catch(err){const c=(err&&err.code)||'';msg.textContent=c==='auth/unauthorized-domain'?'Firebase에 이 사이트 주소가 승인되지 않았어요. (Authentication → 설정 → 승인된 도메인)':c==='auth/operation-not-allowed'?'Firebase에서 Google 로그인이 아직 꺼져 있어요.':'로그인하지 못했어요. 다시 시도해 주세요. ('+c+')';$('oblogin').disabled=false}
 };
 $('obdev').onclick=e=>{e.stopPropagation();setGuest(true);obDone()};
 if(inClaude)$('obdev').hidden=true;// Claude 안에서는 이미 Claude 계정으로 로그인돼 있어요
@@ -828,7 +831,7 @@ if(inClaude)$('obdev').hidden=true;// Claude 안에서는 이미 Claude 계정�
  if(inClaude){if(!seen)obOpen();return}
  if(!FIREBASE_CONFIG){if(!seen)obOpen();return}
  if(!(seen&&isGuest()))obOpen();// 로그인 여부를 확인하는 동안 안내 화면을 띄워 둠 (게스트는 바로 지도로)
- try{const a=await fbInit();a.onAuthStateChanged(u=>{fbUser=u;drawProfileBtn();if(u){setGuest(false);if(obPage===4||seen)obDone()}else if(!ob.classList.contains('off')){}else if(!isGuest())obOpen()})}catch(_){}
+ try{const a=await fbInit();a.onAuthStateChanged(u=>{fbUser=u;me=u?u.uid:null;drawProfileBtn();FB.onUser();if(u){setGuest(false);if(obPage===4||seen)obDone()}else if(!ob.classList.contains('off')){}else if(!isGuest())obOpen()})}catch(_){}
 })();
 
 
@@ -849,6 +852,7 @@ function drawProfileBtn(){const b=$('pbtn');const photo=fbUser&&fbUser.photoURL;
  if(photo&&/^https:\/\//.test(photo)){b.innerHTML='';const im=document.createElement('img');im.alt='';im.src=photo;im.referrerPolicy='no-referrer';b.appendChild(im)}}
 function drawProfile(){
  const box=$('prof');const myPins=pins.filter(p=>p.by===me||p.by==='local');
+ if(fbOn&&fbUser&&!drawProfile.busy){drawProfile.busy=true;FB.myStats().then(st=>{drawProfile.busy=false;if(st&&$('prof').classList.contains('on')&&!$('prof').querySelector('.nedit')){const b=$('prof').querySelectorAll('.stats b');if(b[0])b[0].textContent=st.n;if(b[1])b[1].textContent=st.h}})}
  const got=myPins.reduce((n,p)=>n+(hearts[keyOf(p)]||0),0);
  const name=fbUser?(fbUser.displayName||'내 계정'):inClaude?'내 계정':'로그인하지 않음';
  const email=fbUser&&fbUser.email?fbUser.email:'';
@@ -870,8 +874,9 @@ function drawProfile(){
 
 // ── 다른 사람에게 보이는 이름 바꾸기 ──
 // 2~12글자. 공유 저장소가 있으면 모두에게 보이고, 없으면(웹사이트, Firebase 연결 전) 이 기기에만 저장돼요.
-function myNick(){if(db&&me)return nicks[me]?nicks[me].n:'';try{return localStorage.getItem('muffin-nick')||''}catch(_){return''}}
+function myNick(){if(fbOn)return me&&nicks[me]?nicks[me].n:'';if(db&&me)return nicks[me]?nicks[me].n:'';try{return localStorage.getItem('muffin-nick')||''}catch(_){return''}}
 async function saveNick(n){
+ if(fbOn)return FB.saveNick(n);
  if(db&&me){if(n){const v={n,at:Date.now()};await db.doc(`nicks/${me}`).set(v);nicks[me]=v}else{await db.doc(`nicks/${me}`).delete();delete nicks[me]}rebuildNames();for(const p of pins)drawPop(p)}
  else{try{if(n)localStorage.setItem('muffin-nick',n);else localStorage.removeItem('muffin-nick')}catch(_){}}
 }
@@ -883,7 +888,7 @@ function editNick(box,myId){
   <div class="nacts"><button type="button" class="nbtn" id="nreset">자동 이름으로</button><span style="flex:1"></span><button type="button" class="nbtn" id="ncancel">취소</button><button type="button" class="nbtn ok2" id="nsave">저장</button></div>`;
  const inp=wrap.querySelector('#nin'),hintEl=wrap.querySelector('#nhint');inp.value=myNick()||nick(myId);rebuildNames();
  setTimeout(()=>{try{inp.focus();inp.select()}catch(_){}},40);
- const bad=v=>{const t=v.trim();if(t.length<2||t.length>12)return'2~12글자로 적어 주세요';if(t==='나')return'다른 이름을 골라 주세요';
+ const bad=v=>{const t=v.trim();if(t.length<2||t.length>12)return'2~12글자로 적어 주세요';if(t==='나')return'다른 이름을 골라 주세요';if(/#/.test(t))return'# 기호는 쓸 수 없어요';
   const taken=new Set(Object.entries(disp).filter(([k])=>k!==me).map(([,n])=>normN(n)));for(const [k,v] of Object.entries(nicks))if(k!==me)taken.add(normN(v.n));
   if(taken.has(normN(t)))return'이미 누군가 쓰는 이름이에요';return''};
  inp.oninput=()=>{const e=bad(inp.value);hintEl.textContent=e||'좋아요!';hintEl.classList.toggle('err',!!e)};
@@ -893,8 +898,8 @@ function editNick(box,myId){
  const save=async()=>{const e=bad(inp.value);if(e){hintEl.textContent=e;hintEl.classList.add('err');return}
   const btn=wrap.querySelector('#nsave');btn.disabled=true;
   try{
-   if(db&&me){const sn=await db.collection('nicks').get();const t=normN(inp.value);for(const d of sn.docs){const v=d.data()||{};if(d.id!==me&&typeof v.n==='string'&&normN(v.n)===t){hintEl.textContent='방금 누군가 이 이름을 가져갔어요. 다른 이름을 골라 주세요';hintEl.classList.add('err');btn.disabled=false;return}}}
-   await saveNick(inp.value.trim());drawProfile()}catch(_){hintEl.textContent='저장하지 못했어요. 다시 시도해 주세요.';hintEl.classList.add('err');btn.disabled=false}};
+   if(!fbOn&&db&&me){const sn=await db.collection('nicks').get();const t=normN(inp.value);for(const d of sn.docs){const v=d.data()||{};if(d.id!==me&&typeof v.n==='string'&&normN(v.n)===t){hintEl.textContent='방금 누군가 이 이름을 가져갔어요. 다른 이름을 골라 주세요';hintEl.classList.add('err');btn.disabled=false;return}}}
+   await saveNick(inp.value.trim());drawProfile()}catch(err){hintEl.textContent=err&&err.message==='taken'?'이미 누군가 쓰는 이름이에요':'저장하지 못했어요. 다시 시도해 주세요.';hintEl.classList.add('err');btn.disabled=false}};
  wrap.querySelector('#nsave').onclick=save;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}if(e.key==='Escape')drawProfile()};
 }
 $('pbtn').onclick=()=>{const box=$('prof'),on=!box.classList.contains('on');if(on)drawProfile();box.classList.toggle('on',on);$('pbtn').setAttribute('aria-expanded',on)};
@@ -984,12 +989,13 @@ $('sws').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)retu
  if(b.classList.contains('lock')){hint(ys?`노란 핀은 ${yLeft()} 들어와요.`:'노란 핀 정보를 불러오는 중이에요.');return}
  color=b.dataset.c;for(const s of document.querySelectorAll('.sw'))s.setAttribute('aria-pressed',s===b);if(draftMarker){const ll=draftMarker.getLngLat();draftMarker.remove();draftMarker=new maplibregl.Marker({element:pinEl(color,.8),anchor:'bottom'}).setLngLat(ll).addTo(map)}});
 async function yLoad(){
+ if(fbOn)return FB.yLoad();
  let v=null;
  try{if(db&&me){const sn=await db.doc(`data/users/${me}/yellow`).get();if(sn.exists)v={...sn.data()}}else{v=JSON.parse(localStorage.getItem('hanmadi-yellow')||'null')}}catch(_){}
  if(!v||!v.first){v={first:Date.now(),last:0};await ySave(v)}
  ys=v;drawSw();
 }
-async function ySave(v){try{if(db&&me)await db.doc(`data/users/${me}/yellow`).set(v);else localStorage.setItem('hanmadi-yellow',JSON.stringify(v))}catch(_){}}
+async function ySave(v){if(fbOn)return FB.ySave(v);try{if(db&&me)await db.doc(`data/users/${me}/yellow`).set(v);else localStorage.setItem('hanmadi-yellow',JSON.stringify(v))}catch(_){}}
 drawSw();setInterval(drawSw,60000);
 
 function openCompose(lat,lng,note){
@@ -1062,11 +1068,13 @@ const keyOf=p=>`${p.by}/${p.id}`;
 let busy=Promise.resolve();const one=f=>busy=busy.then(f,f);// 한 번에 한 저장씩
 async function myDoc(path,field){const sn=await db.doc(path).get();return sn.exists&&Array.isArray(sn.data()[field])?[...sn.data()[field]]:[]}
 async function addPin(p){
+ if(fbOn)return FB.addPin(p);
  if(!db){pins=[{...p,by:'local'},...pins];saveLocal();render();return}
  await one(async()=>{const items=await myDoc(`pins/${me}`,'items');items.unshift(p);await db.doc(`pins/${me}`).set({items:items.slice(0,300)})});
 }
 async function delPin(p){
  try{
+  if(fbOn)return await FB.delPin(p);
   if(!db){pins=pins.filter(x=>x.id!==p.id);saveLocal();render();return}
   if(p.by!==me)return;// 다른 사람 핀은 지울 수 없음
   await one(async()=>{const items=await myDoc(`pins/${me}`,'items');await db.doc(`pins/${me}`).set({items:items.filter(x=>x.id!==p.id)})});
@@ -1074,6 +1082,7 @@ async function delPin(p){
 }
 async function toggleHeart(p){
  if(!isLoggedIn()){needLogin('하트를 누르려면 로그인이 필요해요');return}
+ if(fbOn)return FB.toggleHeart(p);
  if(!db||!me||p.by===me)return;
  const k=keyOf(p),on=!myHearts.has(k);
  // 누르자마자 화면에 먼저 반영
@@ -1126,13 +1135,94 @@ async function render(){
  setStatus();
 }
 
-function setStatus(){$('status').textContent=(local?'이 기기에만 저장되는 모드 · ':'모두가 함께 보는 지도 · ')+`핀 ${pins.length}개`}
+function setStatus(){$('status').textContent=(local&&!fbOn?'이 기기에만 저장되는 모드 · ':'모두가 함께 보는 지도 · ')+`핀 ${pins.length}개`}
 function saveLocal(){try{localStorage.setItem('hanmadi-pins',JSON.stringify(pins))}catch(_){}}
 function useLocal(){local=true;if(!ys)yLoad();try{pins=JSON.parse(localStorage.getItem('hanmadi-pins')||'[]')}catch(_){pins=[]}render()}
 
-const timer=setTimeout(()=>{if(!db)useLocal()},10000);
+
+// ══ Firebase 저장소 (웹사이트) ══
+// posts/{글}         : 글 하나씩. cell(약 5km 칸)로 '지금 보는 지역'의 글만 불러옴. hearts = 하트 수
+// posts/{글}/likes/{사람} : 누가 하트를 눌렀는지 (규칙으로 한 사람 한 번만)
+// users/{사람}       : 나만 읽고 쓰는 칸 — 노란 핀 기록, 내가 하트 누른 글 목록
+// nicks/{사람}       : 보이는 닉네임 / nicknames/{이름} : 이름 예약 (서버가 중복을 막아 줌)
+const CELL=0.05;const cellOf=(lat,lng)=>`${Math.floor(lat/CELL)}_${Math.floor(lng/CELL)}`;
+const FB={
+ posts:new Map(),subs:new Map(),liked:new Set(),ydoc:null,nickAsked:new Set(),
+ col(n){return fs.collection(n)},
+ start(){local=false;this.view();map.on('moveend',()=>{clearTimeout(this.vt);this.vt=setTimeout(()=>this.view(),250)})},
+ // 지금 화면에 맞춰 어떤 글을 들을지 정함
+ view(){
+  if(!fs)return;const z=map.getZoom(),want=new Map();
+  if(z>=9.5){
+   const b=map.getBounds(),s=Math.floor(b.getSouth()/CELL),n=Math.floor(b.getNorth()/CELL),w=Math.floor(b.getWest()/CELL),e=Math.floor(b.getEast()/CELL);
+   const cells=[];for(let y=s;y<=n;y++)for(let x=w;x<=e;x++)cells.push(`${y}_${x}`);
+   if(cells.length<=90){for(let i=0;i<cells.length;i+=30){const ch=cells.slice(i,i+30).sort();want.set('c:'+ch.join(','),()=>this.col('posts').where('cell','in',ch))}}
+   else want.set('recent',()=>this.col('posts').orderBy('at','desc').limit(40));
+  }else want.set('recent',()=>this.col('posts').orderBy('at','desc').limit(40));
+  // 더는 필요 없는 구독은 끊고, 새로 필요한 것만 연결 (이미 연결된 칸은 다시 읽지 않음)
+  for(const [k,u] of this.subs)if(!want.has(k)){u.off();for(const id of u.ids)this.drop(id,k);this.subs.delete(k)}
+  for(const [k,q] of want)if(!this.subs.has(k)){
+   const u={ids:new Set(),off:()=>{}};this.subs.set(k,u);
+   u.off=q().onSnapshot(sn=>{for(const ch of sn.docChanges()){const d=ch.doc;if(ch.type==='removed'){u.ids.delete(d.id);this.drop(d.id,k)}else{u.ids.add(d.id);this.keep(d.id,d.data(),k)}}this.flush()},
+    e=>{if(!/permission/i.test(e.code||''))hint('글을 불러오지 못했어요.')});
+  }
+ },
+ keep(id,v,k){if(!v||!isFinite(v.lat)||!isFinite(v.lng))return;const o=this.posts.get(id)||{from:new Set()};o.from.add(k);
+  o.p={id,by:v.uid,lat:+v.lat,lng:+v.lng,place:v.place||'',text:String(v.text||''),color:v.color||COLORS[0],at:+v.at||0,hearts:+v.hearts||0};this.posts.set(id,o)},
+ drop(id,k){const o=this.posts.get(id);if(!o)return;o.from.delete(k);if(!o.from.size)this.posts.delete(id)},
+ flush(){pins=[...this.posts.values()].map(o=>o.p);hearts={};for(const p of pins)hearts[keyOf(p)]=p.hearts;this.syncLiked();this.askNicks();render()},
+ syncLiked(){myHearts=new Set(pins.filter(p=>this.liked.has(p.id)).map(keyOf))},
+ // 화면에 보이는 글쓴이의 닉네임만 읽음 (한 번 읽은 건 기억)
+ async askNicks(){
+  const ids=[...new Set(pins.map(p=>p.by))].filter(id=>id&&!this.nickAsked.has(id));if(me&&!this.nickAsked.has(me))ids.push(me);
+  for(let i=0;i<ids.length;i+=30){const ch=ids.slice(i,i+30);ch.forEach(id=>this.nickAsked.add(id));
+   try{const sn=await this.col('nicks').where(firebase.firestore.FieldPath.documentId(),'in',ch).get();
+    for(const d of sn.docs){const v=d.data()||{};if(typeof v.n==='string')nicks[d.id]={n:v.n.slice(0,12),at:+v.at||0,k:v.k}}}catch(_){}}
+  rebuildNames();for(const p of pins)drawPop(p);
+ },
+ // 로그인/로그아웃 때 내 칸(노란 핀, 하트 목록)을 다시 읽음
+ onUser(){
+  if(this.uoff){this.uoff();this.uoff=null}this.liked=new Set();ys=null;
+  if(fbUser){this.uoff=this.col('users').doc(fbUser.uid).onSnapshot(sn=>{const v=sn.exists?sn.data():{};this.liked=new Set(Array.isArray(v.liked)?v.liked:[]);
+    this.ydoc=v;if(!v.first){this.col('users').doc(fbUser.uid).set({first:Date.now()},{merge:true}).catch(()=>{})}ys={first:+v.first||Date.now(),last:+v.last||0};drawSw();this.syncLiked();for(const p of pins)drawPop(p)},()=>{});
+   this.nickAsked.delete(fbUser.uid);this.askNicks();}
+  else{drawSw();this.syncLiked();for(const p of pins)drawPop(p)}
+  if(!this.started){this.started=true;this.start()}
+ },
+ async yLoad(){/* onUser 에서 실시간으로 읽음 */},
+ async ySave(v){if(fbUser)await this.col('users').doc(fbUser.uid).set({first:+v.first||Date.now(),last:+v.last||0},{merge:true})},
+ async addPin(p){
+  if(!fbUser)throw new Error('login');
+  await this.col('posts').add({uid:fbUser.uid,lat:p.lat,lng:p.lng,cell:cellOf(p.lat,p.lng),place:p.place||'',text:p.text,color:p.color,at:p.at,hearts:0});
+ },
+ async delPin(p){if(!fbUser||p.by!==fbUser.uid)return;await this.col('posts').doc(p.id).delete()},
+ async toggleHeart(p){
+  if(!fbUser||p.by===fbUser.uid)return;const k=keyOf(p),on=!myHearts.has(k),inc=firebase.firestore.FieldValue.increment;
+  if(on)myHearts.add(k);else myHearts.delete(k);hearts[k]=Math.max(0,(hearts[k]||0)+(on?1:-1));drawPop(p);
+  const post=this.col('posts').doc(p.id),like=post.collection('likes').doc(fbUser.uid),me_=this.col('users').doc(fbUser.uid);
+  const b=fs.batch();
+  if(on){b.set(like,{at:Date.now()});b.update(post,{hearts:inc(1)});b.set(me_,{liked:firebase.firestore.FieldValue.arrayUnion(p.id)},{merge:true})}
+  else{b.delete(like);b.update(post,{hearts:inc(-1)});b.set(me_,{liked:firebase.firestore.FieldValue.arrayRemove(p.id)},{merge:true})}
+  try{await b.commit()}catch(_){if(on)myHearts.delete(k);else myHearts.add(k);hearts[k]=Math.max(0,(hearts[k]||0)+(on?-1:1));drawPop(p);hint('하트를 저장하지 못했어요.')}
+ },
+ // 닉네임: nicknames/{이름} 을 먼저 차지한 사람만 그 이름을 쓸 수 있음 (서버가 확인)
+ async saveNick(n){
+  if(!fbUser)throw new Error('login');const uid=fbUser.uid,mine=this.col('nicks').doc(uid),old=nicks[uid]&&nicks[uid].k;
+  await fs.runTransaction(async tx=>{
+   if(!n){if(old)tx.delete(this.col('nicknames').doc(old));tx.delete(mine);return}
+   const k=normN(n);const r=this.col('nicknames').doc(k);const got=await tx.get(r);
+   if(got.exists&&got.data().uid!==uid)throw new Error('taken');
+   if(!got.exists)tx.set(r,{uid});if(old&&old!==k)tx.delete(this.col('nicknames').doc(old));
+   tx.set(mine,{n,k,at:Date.now()});
+  });
+  if(n)nicks[uid]={n,k:normN(n),at:Date.now()};else delete nicks[uid];rebuildNames();for(const p of pins)drawPop(p);
+ },
+ async myStats(){if(!fbUser)return null;try{const sn=await this.col('posts').where('uid','==',fbUser.uid).get();let h=0;sn.forEach(d=>h+=+d.data().hearts||0);return{n:sn.size,h}}catch(_){return null}}
+};
+const timer=setTimeout(()=>{if(!db&&!fbOn)useLocal()},10000);
 (async()=>{
  try{
+  if(fbOn){clearTimeout(timer);local=false;await fbInit();if(!FB.started){FB.started=true;FB.start()}drawSw();return}
   const api=window.claude;if(!api||!api.use){clearTimeout(timer);useLocal();return}
   user=await api.use('user');if(user){try{me=await user.id()}catch(_){}}
   db=await api.use('db');
