@@ -89,6 +89,17 @@ h1 i{display:inline-block;width:14px;height:14px;border-radius:50%;background:va
 .ml.in{animation:lblin .2s ease-out}
 @keyframes lblin{from{opacity:0}to{opacity:1}}
 .pin{cursor:pointer}
+/* 글쓰기 창에 붙어 나오는 작은 알림 (휴대폰: 창 아래 / 컴퓨터: 창 위) */
+.dnote{position:absolute;left:8px;right:8px;bottom:calc(100% + 10px);display:flex;align-items:center;gap:8px;padding:9px 8px 9px 12px;border-radius:16px;font-size:13.5px;line-height:1.4;color:#13161d;
+ border:2px solid transparent;background:linear-gradient(#fff,#fbf9ff) padding-box,linear-gradient(120deg,#ff9ad5,#a3f6f9,#c7b6ff,#fff3a3,#ff9ad5) border-box;box-shadow:0 8px 20px rgba(150,120,220,.25);
+ opacity:0;transform:translateY(8px) scale(.97);pointer-events:none;transition:opacity .25s ease,transform .35s cubic-bezier(.2,.8,.2,1)}
+@media (pointer:coarse){.dnote{bottom:auto;top:calc(100% + 10px);transform:translateY(-8px) scale(.97)}}
+.dnote.on{opacity:1;transform:none;pointer-events:auto}
+.dnote span:nth-child(2){flex:1}
+.dn-ic{font-size:15px;letter-spacing:-2px}
+.dn-x{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:#f1f3f6;color:#5d6576;font-size:15px;line-height:26px;cursor:pointer;padding:0}
+html.lg .dnote{-webkit-backdrop-filter:blur(16px) saturate(185%);backdrop-filter:blur(16px) saturate(185%);background:rgba(255,255,255,.62)!important;border:1px solid rgba(255,255,255,.7)!important}
+
 /* 지구본 테두리 빛: 축소해서 지구본이 보일 때만, 숨 쉬듯 아주 은은하게 퍼짐 */
 #map.globe .maplibregl-canvas{animation:globeglow 3.2s ease-in-out infinite}
 @keyframes globeglow{0%,100%{filter:drop-shadow(0 0 6px rgba(255,255,255,.95)) drop-shadow(0 0 16px rgba(255,190,240,.55))}
@@ -302,6 +313,7 @@ h1{font-size:24px}
    <div class="row" id="sws"><span class="ynote" id="ynote"></span><span class="cnt" id="cnt">0 / 100</span></div>
    <div class="btns"><button type="button" class="no" id="cancel">취소</button><button class="ok" id="save" disabled>남기기</button></div>
    <p class="err" id="err" role="alert"></p>
+   <div class="dnote" id="dnote" role="status"><span class="dn-ic">🎵🖼️</span><span>음악과 이미지를 올리는 기능도 현재 개발중이에요!</span><button type="button" class="dn-x" id="dnx" aria-label="알림 닫기">×</button></div>
   </form>
  </div>
 
@@ -986,10 +998,12 @@ function openCompose(lat,lng,note){
  if(draftMarker)draftMarker.setLngLat([lng,lat]);else draftMarker=new maplibregl.Marker({element:pinEl(color,.8),anchor:'bottom'}).setLngLat([lng,lat]).addTo(map);
  fly(lng,lat);
  $('where').textContent=place?`지금 ${place}에서 한마디`:'지금 여기에 한마디';
- hint(note||'');$('write').classList.add('off');$('compose').classList.add('on');$('sbtn').style.display='none';$('sbar').classList.remove('on');$('pbtn').style.visibility='hidden';$('cbtn').style.visibility='hidden';$('prof').classList.remove('on');
+ hint(note||'');$('write').classList.add('off');$('compose').classList.add('on');devNote();$('sbtn').style.display='none';$('sbar').classList.remove('on');$('pbtn').style.visibility='hidden';$('cbtn').style.visibility='hidden';$('prof').classList.remove('on');
  try{$('txt').focus({preventScroll:true})}catch(_){}
 }
-function closeCompose(){$('compose').classList.remove('on');$('sbtn').style.display='';$('pbtn').style.visibility='';$('cbtn').style.visibility='';$('write').classList.remove('off');draft=null;picking=false;hint('');if(draftMarker){draftMarker.remove();draftMarker=null}}
+function devNote(){const d=$('dnote');d.classList.remove('on');clearTimeout(devNote.t);setTimeout(()=>d.classList.add('on'),250);devNote.t=setTimeout(()=>d.classList.remove('on'),5500)}
+$('dnx').onclick=()=>{clearTimeout(devNote.t);$('dnote').classList.remove('on')};
+function closeCompose(){$('dnote').classList.remove('on');clearTimeout(devNote.t);$('compose').classList.remove('on');$('sbtn').style.display='';$('pbtn').style.visibility='';$('cbtn').style.visibility='';$('write').classList.remove('off');draft=null;picking=false;hint('');if(draftMarker){draftMarker.remove();draftMarker=null}}
 $('cancel').onclick=closeCompose;
 // 키보드가 올라와 보이는 화면이 줄어들면, 글쓰기 창이 그 안에 들어오도록 위치를 맞춤
 if(window.visualViewport){const vv=visualViewport;const fit=()=>{const c=$('compose');if(!c.classList.contains('on')||!coarse){c.style.transform='';return}c.style.transform=vv.offsetTop>0?`translateY(${vv.offsetTop}px)`:''};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
