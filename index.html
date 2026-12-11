@@ -2,6 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="apple-mobile-web-app-title" content="머핀">
+<meta name="application-name" content="머핀">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>지도</title>
 <meta name="claude:search" content="한마디 지도는 대한민국 지도 위에서 핀꽂기 버튼을 눌러 지금 있는 곳에 짧은 글을 남기고, 남겨진 핀과 글을 지도에서 둘러보는 앱입니다. 하늘색 바다 위 흰 땅과 시군구 경계와 주요 도로, 겹치지 않게 놓인 지역 이름, 색깔 핀으로 된 화면입니다. 장소 메모, 위치 기반 방명록, 지도 낙서장과 비슷합니다.">
@@ -23,6 +27,14 @@ body,body *{font-family:"HEEJOY",system-ui,sans-serif!important;font-weight:700!
 button,textarea,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+// iOS 26 이상(리퀴드 글래스가 있는 아이폰·아이패드)이면 'lg' 표시를 붙여 유리 재질 디자인을 켬.
+// iOS 26의 Safari는 주소창 정보(UA)에 OS 버전을 18로 고정해서 보내므로 Safari 버전(Version/26)으로도 확인함.
+// 미리 보기용: 주소 끝에 #glass 를 붙이면 어느 기기에서든 켜져요.
+(function(){try{var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ var os=+((ua.match(/OS (\d+)_/)||[])[1]||0),saf=+((ua.match(/Version\/(\d+)/)||[])[1]||0);
+ if((ios&&(os>=26||saf>=26))||location.hash==='#glass')document.documentElement.classList.add('lg')}catch(e){}})();
+</script>
 </head>
 <body>
 <style>
@@ -62,6 +74,62 @@ h1 i{display:inline-block;width:14px;height:14px;border-radius:50%;background:va
 .ml.in{animation:lblin .2s ease-out}
 @keyframes lblin{from{opacity:0}to{opacity:1}}
 .pin{cursor:pointer}
+.ltoast{position:absolute;z-index:1600;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 72px);width:min(360px,calc(100% - 28px));transform:translate(-50%,12px) scale(.97);opacity:0;pointer-events:none;
+ display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-radius:18px;border:2.5px solid transparent;
+ background:linear-gradient(#fff,#fbf9ff) padding-box,linear-gradient(120deg,#ff9ad5,#a3f6f9,#c7b6ff,#fff3a3,#ff9ad5) border-box;box-shadow:0 10px 26px rgba(150,120,220,.3);
+ transition:opacity .22s ease,transform .32s cubic-bezier(.2,.8,.2,1);touch-action:manipulation;color:#13161d}
+.ltoast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.ltoast p{margin:0;flex:1;font-size:14px;line-height:1.45}
+.ltoast .lticon{font-size:18px}
+.ltoast .ltgo{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid #fff;background:linear-gradient(180deg,#ff8aa8,#ff3b5c 48%,#e6261f 52%,#ff5a76);color:#fff;box-shadow:0 0 0 1.5px #ffb3c7;font-size:13.5px;cursor:pointer}
+.ltoast .x{flex:none;width:28px;height:28px;border:0;border-radius:50%;background:#f1f3f6;color:#5d6576;font-size:16px;line-height:28px;cursor:pointer;padding:0}
+.prof .nmlogin{cursor:pointer;text-decoration:underline;text-decoration-color:#ff9ad5;text-underline-offset:4px}
+.prof .emlogin{cursor:pointer;color:#e6261f!important}
+.obskip{font-size:15px!important;min-height:44px}
+
+
+/* ── 프로필 아래 작은 알림 + 홈 화면 추가 안내 ── */
+.note{position:absolute;z-index:1000;top:calc(max(14px,env(safe-area-inset-top)) + 64px);left:max(14px,env(safe-area-inset-left));width:min(280px,calc(100% - 92px));
+ border:2.5px solid transparent;border-radius:18px;background:linear-gradient(#fff,#fbf9ff) padding-box,linear-gradient(120deg,#ff9ad5,#a3f6f9,#c7b6ff,#fff3a3,#ff9ad5) border-box;
+ box-shadow:0 10px 26px rgba(150,120,220,.28);padding:12px 12px 12px 14px;color:#13161d;font-size:14px;line-height:1.5;touch-action:manipulation;
+ opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top left;pointer-events:none;transition:opacity .25s ease,transform .35s cubic-bezier(.2,.8,.2,1)}
+.note.on{opacity:1;transform:none;pointer-events:auto}
+.note::before{content:"";position:absolute;top:-8px;left:20px;width:12px;height:12px;background:#fff;border-left:2.5px solid #ffb3d6;border-top:2.5px solid #ffb3d6;transform:rotate(45deg);border-radius:2px}
+.note .nt{display:flex;gap:8px;align-items:flex-start}
+.note .nt p{margin:0;flex:1}
+.note .x{flex:none;width:28px;height:28px;border:0;border-radius:50%;background:#f1f3f6;color:#5d6576;font-size:16px;line-height:28px;cursor:pointer;padding:0}
+.note .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.note .acts button{min-height:38px;border-radius:999px;padding:0 14px;font-size:13.5px;cursor:pointer;border:1.5px solid #fff}
+.note .go{background:linear-gradient(180deg,#ff8aa8,#ff3b5c 48%,#e6261f 52%,#ff5a76);color:#fff;box-shadow:0 0 0 1.5px #ffb3c7}
+.note .later{background:linear-gradient(180deg,#fff,#e3e8f0 45%,#b9c3d3 55%,#eef2f8);color:#13161d;box-shadow:0 0 0 1.5px #c9d2e0}
+.a2hs{position:absolute;inset:0;z-index:2500;background:rgba(40,30,70,.32);display:none;align-items:flex-end;justify-content:center;touch-action:manipulation}
+.a2hs.on{display:flex}
+.a2hs .sheet{width:100%;max-height:88%;overflow-y:auto;background:linear-gradient(170deg,#fff 0%,#fbf7ff 60%,#eefcff 100%);border-radius:26px 26px 0 0;padding:18px 18px max(22px,env(safe-area-inset-bottom));
+ box-shadow:0 -10px 30px rgba(150,120,220,.3);border-top:3px solid #ffb3d6;animation:sheetup .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes sheetup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.a2hs h2{font-size:22px;margin:4px 0 6px}
+.a2hs .sub{margin:0 0 14px;color:#5d6576;font-size:14px}
+.a2hs .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#f1eefc;border-radius:999px;padding:4px;margin-bottom:14px}
+.a2hs .tabs button{min-height:40px;border:0;border-radius:999px;background:none;font-size:15px;cursor:pointer;color:#5d6576}
+.a2hs .tabs button[aria-selected=true]{background:#fff;color:#13161d;box-shadow:0 2px 8px rgba(150,120,220,.25)}
+.a2hs ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.a2hs li{display:flex;gap:12px;align-items:center;background:#fff;border:1.5px solid #ece6ff;border-radius:16px;padding:12px}
+.a2hs li b{flex:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,#ff8aa8,#e6261f);color:#fff;display:grid;place-items:center;font-size:14px;border:1.5px solid #fff;box-shadow:0 0 0 1.5px #ffb3c7}
+.a2hs li span{flex:1;font-size:15px;line-height:1.5}
+.a2hs li i{flex:none;font-style:normal;min-width:40px;height:40px;border-radius:12px;background:#f1f3f6;display:grid;place-items:center;font-size:18px;padding:0 6px}
+.a2hs .tip{font-size:13px;color:#5d6576;margin:12px 2px 0}
+.a2hs .close{width:100%;min-height:50px;margin-top:16px;border:1.5px solid #fff;border-radius:999px;background:linear-gradient(180deg,#fff,#e3e8f0 45%,#b9c3d3 55%,#eef2f8);box-shadow:0 0 0 1.5px #c9d2e0;font-size:16px;cursor:pointer;color:#13161d}
+
+.prof .nrow{display:flex;align-items:center;gap:8px}.prof .nrow .nk{flex:1;min-width:0;overflow-wrap:anywhere}
+.prof .nbtn{border:1.5px solid #fff;border-radius:999px;min-height:34px;padding:0 12px;font-size:13px;cursor:pointer;background:var(--chrome,#eef0f4);box-shadow:0 0 0 1.5px #c9d2e0;color:#13161d}
+.prof .nbtn.ok2{background:linear-gradient(180deg,#ff8aa8,#e6261f);color:#fff;box-shadow:0 0 0 1.5px #ffb3c7}
+.prof .nbtn:disabled{opacity:.5}
+.prof .nedit{display:flex;gap:6px;margin-top:6px}
+.prof .nedit input{flex:1;min-width:0;height:40px;border:2px solid #e3dcff;border-radius:12px;padding:0 10px;font-size:16px;background:#fff;color:#13161d;-webkit-user-select:text;user-select:text}
+.prof .nedit input:focus{outline:none;border-color:#ff9ad5}
+.prof .nhint{font-size:12px;color:#5d6576;margin-top:6px}.prof .nhint.err{color:#e6261f}
+.prof .nacts{display:flex;gap:6px;margin-top:8px;align-items:center}
+
 .cbtn{position:absolute;z-index:1001;top:calc(max(14px,env(safe-area-inset-top)) + 64px);right:calc(max(14px,env(safe-area-inset-right)) + 4px);width:44px;height:44px;border:0;border-radius:50%;background:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.22);touch-action:manipulation;opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1)}
 .cbtn.on{opacity:1;transform:none;pointer-events:auto}
 .cbtn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
@@ -93,7 +161,7 @@ h1 i{display:inline-block;width:14px;height:14px;border-radius:50%;background:va
 /* ── 내 프로필 ── */
 .pbtn{position:absolute;z-index:1001;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));width:52px;height:52px;border:0;border-radius:50%;background:#fff;color:#13161d;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.22);overflow:hidden;padding:0;font-size:20px}
 .pbtn img{width:100%;height:100%;object-fit:cover}
-.prof{position:absolute;z-index:1002;top:calc(max(14px,env(safe-area-inset-top)) + 62px);left:max(14px,env(safe-area-inset-left));width:min(300px,calc(100% - 28px));background:#fff;border-radius:18px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:18px;display:none;color:#13161d}
+.prof{touch-action:manipulation;position:absolute;z-index:1002;top:calc(max(14px,env(safe-area-inset-top)) + 62px);left:max(14px,env(safe-area-inset-left));width:min(300px,calc(100% - 28px));background:#fff;border-radius:18px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:18px;display:none;color:#13161d}
 .prof.on{display:block;animation:pin .2s ease-out}
 @keyframes pin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .prof .ptop{display:flex;gap:12px;align-items:center;margin-bottom:12px}
@@ -229,8 +297,28 @@ h1{font-size:24px}
   <section class="obp" data-p="4"><svg class="art" viewBox="0 0 300 220" aria-hidden="true"><ellipse cx="150" cy="206" rx="86" ry="9" fill="rgba(0,0,0,.08)"/><circle cx="150" cy="112" r="88" fill="#fff"/><path d="M70 92c22-8 30 10 52 4s20-28 44-24 28 22 50 18M66 130c26 10 40-6 62 2s30 26 56 20 28-14 50-10" stroke="#d5dae3" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="150" cy="112" r="88" fill="none" stroke="#13161d" stroke-width="3"/>
 <g><path d="M118 100c0 0-13-17-13-26a13 13 0 0 1 26 0c0 9-13 26-13 26z" fill="#e6261f" stroke="#fff" stroke-width="2"/><circle cx="118" cy="74" r="4.5" fill="#fff"/></g>
 <g><path d="M186 132c0 0-11-14-11-22a11 11 0 0 1 22 0c0 8-11 22-11 22z" fill="#ffb400" stroke="#fff" stroke-width="2"/><circle cx="186" cy="110" r="4" fill="#fff"/></g>
-<g><path d="M160 66c0 0-9-12-9-18a9 9 0 0 1 18 0c0 6-9 18-9 18z" fill="#e6261f" stroke="#fff" stroke-width="2"/><circle cx="160" cy="48" r="3.4" fill="#fff"/></g></svg><h2>로그인하고 시작하기</h2><p>Google 계정으로 로그인해요.<br>다른 사람에게는 익명 닉네임만 보여요.</p><button type="button" class="obbtn w" id="oblogin">Google 계정으로 로그인</button><p class="obnote" id="obmsg"></p><button type="button" class="obskip" id="obdev" hidden>로그인 없이 둘러보기 (테스트용)</button></section>
+<g><path d="M160 66c0 0-9-12-9-18a9 9 0 0 1 18 0c0 6-9 18-9 18z" fill="#e6261f" stroke="#fff" stroke-width="2"/><circle cx="160" cy="48" r="3.4" fill="#fff"/></g></svg><h2>로그인하고 시작하기</h2><p>Google 계정으로 로그인해요.<br>다른 사람에게는 익명 닉네임만 보여요.</p><button type="button" class="obbtn w" id="oblogin">Google 계정으로 로그인</button><p class="obnote" id="obmsg"></p><button type="button" class="obskip" id="obdev">게스트로 사용하기</button></section>
  </div>
+
+
+ <div class="ltoast" id="ltoast" role="alert"><span class="lticon">🔒</span><p id="ltmsg">로그인하면 이용할 수 있어요</p><button type="button" class="ltgo" id="ltgo">로그인하기</button><button type="button" class="x" id="ltx" aria-label="닫기">×</button></div>
+ <div class="note" id="noteA" role="status"><div class="nt"><p>안드로이드/iOS 버전 앱은 아직 출시되지 않았어요.. 출시되면 꼭 알려드릴게요!</p><button type="button" class="x" id="noteAx" aria-label="알림 닫기">×</button></div></div>
+ <div class="note" id="noteB" role="status"><div class="nt"><p>머핀을 앱처럼 쓰고 싶다면 홈 화면에 추가해 보세요 ✦</p></div><div class="acts"><button type="button" class="go" id="noteBgo">홈 화면에 앱처럼 추가하러가기</button><button type="button" class="later" id="noteBlater">다음에 할게요</button></div></div>
+ <div class="a2hs" id="a2hs" role="dialog" aria-modal="true" aria-labelledby="a2hsT"><div class="sheet">
+  <h2 id="a2hsT">홈 화면에 머핀 추가하기</h2><p class="sub">한 번만 해 두면 홈 화면 아이콘을 눌러 앱처럼 바로 열 수 있어요.</p>
+  <div class="tabs" role="tablist"><button type="button" role="tab" id="tabA" aria-selected="true">안드로이드</button><button type="button" role="tab" id="tabI" aria-selected="false">iOS (아이폰)</button></div>
+  <div id="paneA" role="tabpanel"><ol>
+   <li><b>1</b><span><strong>Chrome</strong>으로 이 사이트를 열고, 오른쪽 위 <strong>⋮ (점 세 개)</strong> 메뉴를 눌러요.</span><i>⋮</i></li>
+   <li><b>2</b><span><strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 눌러요.</span><i>＋</i></li>
+   <li><b>3</b><span>이름을 확인하고 <strong>추가</strong>(또는 <strong>설치</strong>)를 누르면 끝!</span><i>✓</i></li></ol>
+   <p class="tip">삼성 인터넷이라면 아래쪽 <strong>☰ 메뉴 → 현재 페이지 추가 → 홈 화면</strong> 순서로 누르면 돼요.</p></div>
+  <div id="paneI" role="tabpanel" hidden><ol>
+   <li><b>1</b><span><strong>Safari</strong>로 이 사이트를 열고, 아래쪽 가운데 <strong>공유 버튼</strong>(네모에서 화살표가 위로 나온 모양)을 눌러요.</span><i>⬆︎</i></li>
+   <li><b>2</b><span>목록을 아래로 내려 <strong>홈 화면에 추가</strong>를 눌러요.</span><i>＋</i></li>
+   <li><b>3</b><span>오른쪽 위 <strong>추가</strong>를 누르면 끝!</span><i>✓</i></li></ol>
+   <p class="tip">아이폰은 Safari에서 하는 게 가장 확실해요. 다른 브라우저에는 이 메뉴가 없을 수 있어요.</p></div>
+  <button type="button" class="close" id="a2hsClose">닫기</button>
+ </div></div>
  <button type="button" class="pbtn" id="pbtn" aria-label="내 프로필" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#13161d" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.4-4 4.3-6 7.5-6s6.1 2 7.5 6" stroke-linecap="round"/></svg></button>
  <div class="prof" id="prof" role="dialog" aria-label="내 프로필"></div>
 </div>
@@ -302,6 +390,34 @@ h1{font-size:24px}
 .feat b{background:var(--candy)!important;border:1.5px solid #fff;box-shadow:0 0 0 1.5px #ffb3c7}
 .obp .art{filter:drop-shadow(0 6px 0 rgba(255,255,255,.7)) drop-shadow(0 10px 18px rgba(150,120,220,.35))}
 @media (prefers-reduced-motion:reduce){.ob::before{animation:none}}
+</style>
+<style>
+/* ── 리퀴드 글래스 (iOS 26 이상에서만) ──
+   뒤에 있는 지도가 흐리게 비치는 유리 재질 + 위쪽 빛 반사 + 가장자리의 은은한 무지개빛 */
+html.lg{--glass:rgba(255,255,255,.22);--glassB:rgba(255,255,255,.6)}
+html.lg .sbtn,html.lg .write,html.lg .pbtn,html.lg .lbtn,html.lg .cbtn,html.lg .sbar input,html.lg .compose,html.lg .prof,html.lg .sres,
+html.lg .maplibregl-popup-content,html.lg .note,html.lg .ltoast,html.lg .hint{
+ -webkit-backdrop-filter:blur(16px) saturate(185%) brightness(1.06)!important;backdrop-filter:blur(16px) saturate(185%) brightness(1.06)!important;
+ background:var(--glass)!important;border:1px solid var(--glassB)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.3),inset 0 0 0 .5px rgba(255,255,255,.35),0 0 0 .5px rgba(199,182,255,.45),0 10px 28px rgba(40,30,80,.18)!important}
+/* 빨간 버튼은 빨간빛이 도는 유리 */
+html.lg .sbtn,html.lg .write{background:rgba(232,30,40,.8)!important;border-color:rgba(255,200,210,.75)!important;color:#fff}
+/* 위쪽 빛 반사: 기존 광택을 더 넓고 부드럽게 */
+html.lg .sbtn::before,html.lg .write::before{left:8%;right:8%;top:4%;height:46%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0))}
+html.lg .pbtn::after,html.lg .lbtn::after,html.lg .cbtn::after{left:10%;right:10%;top:5%;height:44%;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0))}
+/* 카드 안쪽은 글이 잘 읽히도록 조금 더 하얗게 */
+html.lg .compose,html.lg .prof,html.lg .sres,html.lg .maplibregl-popup-content,html.lg .note,html.lg .ltoast{background:rgba(255,255,255,.58)!important}
+html.lg .sbar input{background:rgba(255,255,255,.6)!important}
+html.lg .maplibregl-popup-anchor-bottom .maplibregl-popup-tip{border-top-color:rgba(255,255,255,.6)!important}
+html.lg .note::before{background:rgba(255,255,255,.75);border-color:rgba(255,255,255,.8)}
+html.lg .compose textarea{background:rgba(255,255,255,.7)!important;border-color:rgba(255,255,255,.9)!important}
+html.lg .prof .stats div,html.lg .prof .nick{background:rgba(255,255,255,.55)!important;border-color:rgba(255,255,255,.8)!important}
+/* 누를 때 유리가 살짝 눌렸다 튕기는 느낌 */
+html.lg .sbtn,html.lg .pbtn,html.lg .lbtn,html.lg .cbtn{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+html.lg .sbtn:active,html.lg .pbtn:active,html.lg .lbtn:active,html.lg .cbtn:active{transform:scale(.92)}
+html.lg .write:active{transform:translateX(-50%) scale(.95)}
+@media (prefers-reduced-transparency:reduce){html.lg .sbtn,html.lg .write,html.lg .pbtn,html.lg .lbtn,html.lg .cbtn,html.lg .sbar input,html.lg .compose,html.lg .prof,html.lg .sres,html.lg .maplibregl-popup-content,html.lg .note,html.lg .ltoast,html.lg .hint{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,255,255,.96)!important}
+ html.lg .sbtn,html.lg .write{background:#e6261f!important}}
 </style>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
@@ -647,7 +763,7 @@ $('oblogin').onclick=async e=>{
  e.stopPropagation();
  if(inClaude){obDone();return}
  const msg=$('obmsg');
- if(!FIREBASE_CONFIG){msg.textContent='아직 로그인 설정(Firebase)이 연결되지 않았어요.';$('obdev').hidden=false;return}
+ if(!FIREBASE_CONFIG){msg.textContent='아직 로그인 설정(Firebase)이 연결되지 않았어요. 지금은 게스트로 둘러볼 수 있어요.';return}
  $('oblogin').disabled=true;msg.textContent='로그인 창을 여는 중…';
  try{
   const a=await fbInit();const prov=new firebase.auth.GoogleAuthProvider();
@@ -656,15 +772,29 @@ $('oblogin').onclick=async e=>{
   else{try{await a.signInWithPopup(prov)}catch(err){if(/popup/.test(err.code||''))await a.signInWithRedirect(prov);else throw err}}
  }catch(err){msg.textContent='로그인하지 못했어요. 다시 시도해 주세요.';$('oblogin').disabled=false}
 };
-$('obdev').onclick=e=>{e.stopPropagation();obDone()};
+$('obdev').onclick=e=>{e.stopPropagation();setGuest(true);obDone()};
+if(inClaude)$('obdev').hidden=true;// Claude 안에서는 이미 Claude 계정으로 로그인돼 있어요
 (async()=>{
  let seen=false;try{seen=localStorage.getItem('muffin-onboarded')==='1'}catch(_){}
  if(inClaude){if(!seen)obOpen();return}
  if(!FIREBASE_CONFIG){if(!seen)obOpen();return}
- obOpen();// 로그인 여부를 확인하는 동안 안내 화면을 띄워 둠
- try{const a=await fbInit();a.onAuthStateChanged(u=>{fbUser=u;drawProfileBtn();if(u){if(obPage===4||seen)obDone()}else if(!ob.classList.contains('off')){}else obOpen()})}catch(_){}
+ if(!(seen&&isGuest()))obOpen();// 로그인 여부를 확인하는 동안 안내 화면을 띄워 둠 (게스트는 바로 지도로)
+ try{const a=await fbInit();a.onAuthStateChanged(u=>{fbUser=u;drawProfileBtn();if(u){setGuest(false);if(obPage===4||seen)obDone()}else if(!ob.classList.contains('off')){}else if(!isGuest())obOpen()})}catch(_){}
 })();
 
+
+// ── 게스트 모드 ──
+// 게스트는 지도와 다른 사람의 글을 볼 수만 있고, 핀꽂기·하트·닉네임 바꾸기는 로그인해야 할 수 있어요.
+function isGuest(){try{return localStorage.getItem('muffin-guest')==='1'}catch(_){return false}}
+function setGuest(on){try{on?localStorage.setItem('muffin-guest','1'):localStorage.removeItem('muffin-guest')}catch(_){}}
+const isLoggedIn=()=>inClaude||!!fbUser;
+function openLogin(){$('prof').classList.remove('on');$('pbtn').setAttribute('aria-expanded','false');hideLoginToast();ob.classList.remove('off');obShow(4);$('obmsg').textContent='';$('oblogin').disabled=false}
+function needLogin(msg){
+ const t=$('ltoast');$('ltmsg').textContent=msg||'로그인하면 이용할 수 있어요';t.classList.add('on');
+ clearTimeout(needLogin.t);needLogin.t=setTimeout(hideLoginToast,6000);
+}
+function hideLoginToast(){$('ltoast').classList.remove('on')}
+$('ltgo').onclick=openLogin;$('ltx').onclick=hideLoginToast;
 // ── 내 프로필 (왼쪽 위) ──
 function drawProfileBtn(){const b=$('pbtn');const photo=fbUser&&fbUser.photoURL;
  if(photo&&/^https:\/\//.test(photo)){b.innerHTML='';const im=document.createElement('img');im.alt='';im.src=photo;im.referrerPolicy='no-referrer';b.appendChild(im)}}
@@ -674,14 +804,49 @@ function drawProfile(){
  const name=fbUser?(fbUser.displayName||'내 계정'):inClaude?'내 계정':'로그인하지 않음';
  const email=fbUser&&fbUser.email?fbUser.email:'';
  box.innerHTML=`<div class="ptop"><div class="av"></div><div><div class="nm"></div><div class="em"></div></div></div>
-  <div class="nick"><small>다른 사람에게 보이는 이름</small><span class="nk"></span></div>
+  <div class="nick"><small>다른 사람에게 보이는 이름</small><div class="nrow"><span class="nk"></span><button type="button" class="nbtn" id="nchg">바꾸기</button></div></div>
   <div class="stats"><div><b>${myPins.length}</b><span>내 핀</span></div><div><b>${got}</b><span>받은 하트</span></div><div><b>${yOK()?'1':'0'}</b><span>노란 핀</span></div></div>
   ${fbUser?'<button type="button" class="out" id="pout">로그아웃</button>':''}`;
  box.querySelector('.nm').textContent=name;box.querySelector('.em').textContent=email;
- box.querySelector('.nk').textContent=nick(fbUser?fbUser.uid:(me||'local'));
+ if(!isLoggedIn()){const nm=box.querySelector('.nm');nm.classList.add('nmlogin');nm.setAttribute('role','button');nm.tabIndex=0;nm.title='눌러서 로그인하기';
+  box.querySelector('.em').textContent='눌러서 로그인하기 ›';box.querySelector('.em').classList.add('emlogin');
+  const go=()=>openLogin();nm.onclick=go;box.querySelector('.em').onclick=go;nm.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}}
+ const myId=fbUser?fbUser.uid:(me||'local');
+ box.querySelector('.nk').textContent=(db&&me)?nameOf(me):(myNick()||autoName(myId));
+ box.querySelector('#nchg').onclick=()=>{if(!isLoggedIn()){needLogin('닉네임을 바꾸려면 로그인이 필요해요');return}editNick(box,myId)};
  const av=box.querySelector('.av');const photo=fbUser&&fbUser.photoURL;
  if(photo&&/^https:\/\//.test(photo)){const im=document.createElement('img');im.alt='';im.src=photo;im.referrerPolicy='no-referrer';av.appendChild(im)}else av.textContent='🧁';
  const o=box.querySelector('#pout');if(o)o.onclick=async()=>{try{await fbAuth.signOut()}catch(_){}box.classList.remove('on');try{localStorage.removeItem('muffin-onboarded')}catch(_){}obOpen()};
+}
+
+// ── 다른 사람에게 보이는 이름 바꾸기 ──
+// 2~12글자. 공유 저장소가 있으면 모두에게 보이고, 없으면(웹사이트, Firebase 연결 전) 이 기기에만 저장돼요.
+function myNick(){if(db&&me)return nicks[me]?nicks[me].n:'';try{return localStorage.getItem('muffin-nick')||''}catch(_){return''}}
+async function saveNick(n){
+ if(db&&me){if(n){const v={n,at:Date.now()};await db.doc(`nicks/${me}`).set(v);nicks[me]=v}else{await db.doc(`nicks/${me}`).delete();delete nicks[me]}rebuildNames();for(const p of pins)drawPop(p)}
+ else{try{if(n)localStorage.setItem('muffin-nick',n);else localStorage.removeItem('muffin-nick')}catch(_){}}
+}
+function editNick(box,myId){
+ const wrap=box.querySelector('.nick');
+ wrap.innerHTML=`<small>다른 사람에게 보이는 이름</small>
+  <div class="nedit"><input id="nin" maxlength="12" autocomplete="off" enterkeyhint="done" aria-label="새 닉네임"><button type="button" class="nbtn" id="ndice" aria-label="무작위 닉네임">🎲</button></div>
+  <div class="nhint" id="nhint">2~12글자 · 실명이나 연락처는 적지 마세요</div>
+  <div class="nacts"><button type="button" class="nbtn" id="nreset">자동 이름으로</button><span style="flex:1"></span><button type="button" class="nbtn" id="ncancel">취소</button><button type="button" class="nbtn ok2" id="nsave">저장</button></div>`;
+ const inp=wrap.querySelector('#nin'),hintEl=wrap.querySelector('#nhint');inp.value=myNick()||nick(myId);rebuildNames();
+ setTimeout(()=>{try{inp.focus();inp.select()}catch(_){}},40);
+ const bad=v=>{const t=v.trim();if(t.length<2||t.length>12)return'2~12글자로 적어 주세요';if(t==='나')return'다른 이름을 골라 주세요';
+  const taken=new Set(Object.entries(disp).filter(([k])=>k!==me).map(([,n])=>normN(n)));for(const [k,v] of Object.entries(nicks))if(k!==me)taken.add(normN(v.n));
+  if(taken.has(normN(t)))return'이미 누군가 쓰는 이름이에요';return''};
+ inp.oninput=()=>{const e=bad(inp.value);hintEl.textContent=e||'좋아요!';hintEl.classList.toggle('err',!!e)};
+ wrap.querySelector('#ndice').onclick=()=>{let t;for(let i=0;i<8;i++){t=nick(Math.random().toString(36));if(!bad(t))break}inp.value=t;inp.oninput()};
+ wrap.querySelector('#ncancel').onclick=()=>drawProfile();
+ wrap.querySelector('#nreset').onclick=async()=>{try{await saveNick('')}catch(_){}drawProfile();for(const p of pins)drawPop(p)};
+ const save=async()=>{const e=bad(inp.value);if(e){hintEl.textContent=e;hintEl.classList.add('err');return}
+  const btn=wrap.querySelector('#nsave');btn.disabled=true;
+  try{
+   if(db&&me){const sn=await db.collection('nicks').get();const t=normN(inp.value);for(const d of sn.docs){const v=d.data()||{};if(d.id!==me&&typeof v.n==='string'&&normN(v.n)===t){hintEl.textContent='방금 누군가 이 이름을 가져갔어요. 다른 이름을 골라 주세요';hintEl.classList.add('err');btn.disabled=false;return}}}
+   await saveNick(inp.value.trim());drawProfile()}catch(_){hintEl.textContent='저장하지 못했어요. 다시 시도해 주세요.';hintEl.classList.add('err');btn.disabled=false}};
+ wrap.querySelector('#nsave').onclick=save;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}if(e.key==='Escape')drawProfile()};
 }
 $('pbtn').onclick=()=>{const box=$('prof'),on=!box.classList.contains('on');if(on)drawProfile();box.classList.toggle('on',on);$('pbtn').setAttribute('aria-expanded',on)};
 map.on('mousedown',()=>{$('prof').classList.remove('on');$('pbtn').setAttribute('aria-expanded','false')});
@@ -695,6 +860,30 @@ map.on('touchstart',()=>{$('prof').classList.remove('on');$('pbtn').setAttribute
  map.on('rotate',upd);map.on('load',upd);upd();
  map.on('rotateend',()=>{setTimeout(()=>{if(map.isRotating()||map.isMoving()||fingers>0)return;const b=map.getBearing();if(Math.abs(b)>.5&&Math.abs(b)<7)map.easeTo({bearing:0,duration:250})},60)});
  cb.onclick=()=>map.easeTo({bearing:0,pitch:0,duration:450,easing:t=>1-Math.pow(1-t,3)});
+}
+// ── 프로필 아래 작은 알림: ① 앱 출시 안내 → 닫으면 ② 홈 화면 추가 권유 ──
+// ① 은 하루 한 번, ② 는 '다음에 할게요'를 누르면 7일 동안 다시 안 보여요. 이미 홈 화면 앱으로 열었으면 ②는 건너뛰어요.
+{
+ const A=$('noteA'),B=$('noteB'),S=$('a2hs');const DAY=864e5;
+ const ls={get:k=>{try{return localStorage.getItem(k)}catch(_){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}};
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const showB=()=>{if(standalone)return;const later=+ls.get('muffin-a2hs-later')||0;if(Date.now()-later<7*DAY)return;B.classList.add('on')};
+ const start=()=>{if(!$('ob').classList.contains('off'))return setTimeout(start,800);
+  const last=+ls.get('muffin-noteA')||0;if(Date.now()-last>DAY){setTimeout(()=>A.classList.add('on'),700)}else setTimeout(showB,700)};
+ setTimeout(start,1200);
+ $('noteAx').onclick=()=>{A.classList.remove('on');ls.set('muffin-noteA',String(Date.now()));setTimeout(showB,350)};
+ $('noteBlater').onclick=()=>{B.classList.remove('on');ls.set('muffin-a2hs-later',String(Date.now()))};
+ const tab=ios=>{$('tabA').setAttribute('aria-selected',!ios);$('tabI').setAttribute('aria-selected',ios);$('paneA').hidden=ios;$('paneI').hidden=!ios};
+ $('tabA').onclick=()=>tab(false);$('tabI').onclick=()=>tab(true);
+ $('noteBgo').onclick=()=>{B.classList.remove('on');ls.set('muffin-a2hs-later',String(Date.now()));tab(isIOS);S.classList.add('on');setTimeout(()=>{try{$('a2hsClose').focus()}catch(_){}},50)};
+ const close=()=>S.classList.remove('on');$('a2hsClose').onclick=close;S.addEventListener('click',e=>{if(e.target===S)close()});
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&S.classList.contains('on'))close()});
+ // 검색창이나 프로필 창이 열리면 작은 알림은 잠깐 숨김
+ const hideWhile=()=>{const busy=$('sbar').classList.contains('on')||$('prof').classList.contains('on')||$('compose').classList.contains('on');A.style.visibility=B.style.visibility=busy?'hidden':''};
+ new MutationObserver(hideWhile).observe($('compose'),{attributes:true,attributeFilter:['class']});
+ new MutationObserver(hideWhile).observe($('sbar'),{attributes:true,attributeFilter:['class']});
+ new MutationObserver(hideWhile).observe($('prof'),{attributes:true,attributeFilter:['class']});
 }
 const pinEl=(c,op)=>{const d=document.createElement('div');d.className='pin';if(op)d.style.opacity=op;d.innerHTML=`<svg width="22" height="30" viewBox="0 0 22 30"><ellipse cx="11" cy="29" rx="4" ry="1.4" fill="rgba(0,0,0,.28)"/><path d="M11 29C11 29 2 17 2 11a9 9 0 0 1 18 0c0 6-9 18-9 18z" fill="${esc(c)}" stroke="#fff" stroke-width="1.5"/><circle cx="11" cy="11" r="3.4" fill="#fff"/><ellipse cx="7.6" cy="6.6" rx="2.6" ry="1.5" fill="rgba(255,255,255,.75)" transform="rotate(-30 7.6 6.6)"/></svg>`;return d};
 const coarse=matchMedia('(pointer:coarse)').matches;
@@ -741,10 +930,10 @@ function openCompose(lat,lng,note){
  if(draftMarker)draftMarker.setLngLat([lng,lat]);else draftMarker=new maplibregl.Marker({element:pinEl(color,.8),anchor:'bottom'}).setLngLat([lng,lat]).addTo(map);
  fly(lng,lat);
  $('where').textContent=place?`지금 ${place}에서 한마디`:'지금 여기에 한마디';
- hint(note||'');$('write').classList.add('off');$('compose').classList.add('on');$('sbtn').style.display='none';$('sbar').classList.remove('on');
+ hint(note||'');$('write').classList.add('off');$('compose').classList.add('on');$('sbtn').style.display='none';$('sbar').classList.remove('on');$('pbtn').style.visibility='hidden';$('cbtn').style.visibility='hidden';$('prof').classList.remove('on');
  try{$('txt').focus({preventScroll:true})}catch(_){}
 }
-function closeCompose(){$('compose').classList.remove('on');$('sbtn').style.display='';$('write').classList.remove('off');draft=null;picking=false;hint('');if(draftMarker){draftMarker.remove();draftMarker=null}}
+function closeCompose(){$('compose').classList.remove('on');$('sbtn').style.display='';$('pbtn').style.visibility='';$('cbtn').style.visibility='';$('write').classList.remove('off');draft=null;picking=false;hint('');if(draftMarker){draftMarker.remove();draftMarker=null}}
 $('cancel').onclick=closeCompose;
 // 키보드가 올라와 보이는 화면이 줄어들면, 글쓰기 창이 그 안에 들어오도록 위치를 맞춤
 if(window.visualViewport){const vv=visualViewport;const fit=()=>{const c=$('compose');if(!c.classList.contains('on')||!coarse){c.style.transform='';return}c.style.transform=vv.offsetTop>0?`translateY(${vv.offsetTop}px)`:''};vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
@@ -754,6 +943,7 @@ $('txt').addEventListener('focus',()=>{if(coarse)setTimeout(()=>{try{window.scro
 // 핀은 내 현재 위치에서만 꽂을 수 있음: 지도에서 다른 곳을 골라 꽂는 방법은 없음
 function noLocation(){$('write').classList.remove('off');hint('현재 위치를 받을 수 없어서 핀을 꽂을 수 없어요. 위치 권한을 확인해 주세요.');setTimeout(()=>hint(''),4000)}
 $('write').onclick=()=>{
+ if(!isLoggedIn()){needLogin('핀을 꽂으려면 로그인이 필요해요');return}
  if(meMarker){const p=meMarker.getLngLat();openCompose(p.lat,p.lng,'');return}
  if(!navigator.geolocation){noLocation();return}
  hint('현재 위치를 찾는 중…');$('write').classList.add('off');
@@ -813,6 +1003,7 @@ async function delPin(p){
  }catch(_){hint('지우지 못했어요.')}
 }
 async function toggleHeart(p){
+ if(!isLoggedIn()){needLogin('하트를 누르려면 로그인이 필요해요');return}
  if(!db||!me||p.by===me)return;
  const k=keyOf(p),on=!myHearts.has(k);
  // 누르자마자 화면에 먼저 반영
@@ -824,16 +1015,32 @@ async function toggleHeart(p){
 const ADJ=['말랑한','바삭한','촉촉한','달콤한','따끈한','폭신한','고소한','새콤한','쫀득한','몽글한','반짝이는','수줍은','용감한','느긋한','엉뚱한','다정한'];
 const FLV=['초코','블루베리','바닐라','딸기','녹차','치즈','바나나','시나몬','레몬','호두'];
 const nick=id=>{let h=2166136261;for(const ch of String(id))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return `${ADJ[h%ADJ.length]} ${FLV[(h>>>8)%FLV.length]} 머핀`};
-const who=p=>p.by===me||p.by==='local'?'나':nick(p.by);
+let nicks={};// 사람마다 직접 정한 닉네임 (없으면 자동 닉네임)
+// 보이는 이름이 절대 겹치지 않게: 사람마다 이름표를 한 번에 정리해 둠
+// ① 직접 정한 이름은 먼저 정한 사람이 가짐 ② 자동 이름은 끝에 고유 번호(#)를 붙여 서로 다르게 함
+const normN=t=>String(t).replace(/\s+/g,'').toLowerCase();
+const tag=id=>{let h=5381;for(const ch of String(id))h=((h*33)^ch.charCodeAt(0))>>>0;return (h%9000+1000).toString()};
+const autoName=id=>`${nick(id)} #${tag(id)}`;
+let disp={};
+function rebuildNames(){
+ const ids=new Set([...pins.map(p=>p.by),...Object.keys(nicks)]);if(me)ids.add(me);ids.delete('local');
+ const used=new Set(),out={};
+ const chosen=[...ids].filter(id=>nicks[id]).sort((a,b)=>(nicks[a].at||0)-(nicks[b].at||0)||String(a).localeCompare(String(b)));
+ for(const id of chosen){let n=nicks[id].n;if(used.has(normN(n)))n=`${n} #${tag(id)}`;used.add(normN(n));out[id]=n}
+ for(const id of ids)if(!out[id]){let n=autoName(id),k=0;while(used.has(normN(n)))n=`${nick(id)} #${(+tag(id)+(++k))%9000+1000}`;used.add(normN(n));out[id]=n}
+ disp=out;
+}
+const nameOf=id=>disp[id]||autoName(id);
+const who=p=>p.by===me||p.by==='local'?'나':nameOf(p.by);
 function drawPop(p){
  const o=pops[keyOf(p)];if(!o)return;const own=p.by===me||local,k=keyOf(p),n=hearts[k]||0,mine=myHearts.has(k);
  o.box.innerHTML=`<p>${esc(p.text)}</p><div class="meta">${esc(who(p))} · ${esc(p.place||'')} ${esc(ago(p.at))}</div>
-  <div class="pact">${local?'':own?`<span class="hcount" aria-label="하트 ${n}개">♥ ${n}</span>`:`<button class="heart${mine?' on':''}" type="button" aria-pressed="${mine}" aria-label="하트 ${mine?'취소':'누르기'}">${mine?'♥':'♡'} ${n}</button>`}${own?'<button class="del" type="button">이 핀 지우기</button>':''}</div>`;
+  <div class="pact">${(local&&isLoggedIn())?'':own&&isLoggedIn()?`<span class="hcount" aria-label="하트 ${n}개">♥ ${n}</span>`:`<button class="heart${mine?' on':''}" type="button" aria-pressed="${mine}" aria-label="하트 ${mine?'취소':'누르기'}">${mine?'♥':'♡'} ${n}</button>`}${own?'<button class="del" type="button">이 핀 지우기</button>':''}</div>`;
  const h=o.box.querySelector('.heart');if(h)h.onclick=()=>toggleHeart(p);
  const d=o.box.querySelector('.del');if(d)d.onclick=()=>{o.pop.remove();delPin(p)};
 }
 async function render(){
- pins.sort((a,b)=>b.at-a.at);
+ pins.sort((a,b)=>b.at-a.at);rebuildNames();
  const keys=new Set(pins.map(keyOf));
  for(const k in markers)if(!keys.has(k)){markers[k].remove();delete markers[k];delete pops[k]}
  for(const p of pins){
@@ -864,6 +1071,7 @@ const timer=setTimeout(()=>{if(!db)useLocal()},10000);
   db.collection('pins').onSnapshot(s=>{clearTimeout(timer);const out=[];
    for(const d of s.docs){const it=(d.data()||{}).items;if(Array.isArray(it))for(const x of it)if(x&&x.id&&isFinite(x.lat)&&isFinite(x.lng))out.push({...x,by:d.id})}
    pins=out;render()},()=>{clearTimeout(timer);hint('핀을 불러오지 못했어요.')});
+  db.collection('nicks').onSnapshot(s=>{const m={};for(const d of s.docs){const v=d.data()||{};if(typeof v.n==='string'&&v.n.trim())m[d.id]={n:v.n.trim().slice(0,12),at:+v.at||0}}nicks=m;rebuildNames();for(const p of pins)drawPop(p);if($('prof').classList.contains('on')&&!$('prof').querySelector('.nedit'))drawProfile()},()=>{});
   db.collection('hearts').onSnapshot(s=>{const c={};let mine=new Set();
    for(const d of s.docs){const list=(d.data()||{}).p;if(!Array.isArray(list))continue;for(const k of new Set(list))c[k]=(c[k]||0)+1;if(d.id===me)mine=new Set(list)}
    hearts=c;myHearts=mine;for(const p of pins)drawPop(p)},()=>{});
