@@ -74,6 +74,16 @@ h1 i{display:inline-block;width:14px;height:14px;border-radius:50%;background:va
 .ml.in{animation:lblin .2s ease-out}
 @keyframes lblin{from{opacity:0}to{opacity:1}}
 .pin{cursor:pointer}
+/* 탭 전환: 리퀴드 글래스 알약이 미끄러지며 늘어났다 튕김 */
+.a2hs .tabs{position:relative;isolation:isolate}
+.a2hs .tabs button{position:relative;z-index:1;background:none!important;box-shadow:none!important;transition:color .25s}
+.a2hs .tabs button[aria-selected=true]{color:#13161d}
+.a2hs .pill{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc(50% - 7px);border-radius:999px;will-change:transform;
+ background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(10px) saturate(180%);backdrop-filter:blur(10px) saturate(180%);
+ border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.4),0 0 0 .5px rgba(199,182,255,.6),0 4px 14px rgba(150,120,220,.28)}
+.a2hs .pill::after{content:"";position:absolute;left:10%;right:10%;top:8%;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,0))}
+.a2hs .panes{position:relative;overflow:hidden}
+
 .ltoast{position:absolute;z-index:1600;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 72px);width:min(360px,calc(100% - 28px));transform:translate(-50%,12px) scale(.97);opacity:0;pointer-events:none;
  display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-radius:18px;border:2.5px solid transparent;
  background:linear-gradient(#fff,#fbf9ff) padding-box,linear-gradient(120deg,#ff9ad5,#a3f6f9,#c7b6ff,#fff3a3,#ff9ad5) border-box;box-shadow:0 10px 26px rgba(150,120,220,.3);
@@ -306,8 +316,8 @@ h1{font-size:24px}
  <div class="note" id="noteB" role="status"><div class="nt"><p>머핀을 앱처럼 쓰고 싶다면 홈 화면에 추가해 보세요 ✦</p></div><div class="acts"><button type="button" class="go" id="noteBgo">홈 화면에 앱처럼 추가하러가기</button><button type="button" class="later" id="noteBlater">다음에 할게요</button></div></div>
  <div class="a2hs" id="a2hs" role="dialog" aria-modal="true" aria-labelledby="a2hsT"><div class="sheet">
   <h2 id="a2hsT">홈 화면에 머핀 추가하기</h2><p class="sub">한 번만 해 두면 홈 화면 아이콘을 눌러 앱처럼 바로 열 수 있어요.</p>
-  <div class="tabs" role="tablist"><button type="button" role="tab" id="tabA" aria-selected="true">안드로이드</button><button type="button" role="tab" id="tabI" aria-selected="false">iOS (아이폰)</button></div>
-  <div id="paneA" role="tabpanel"><ol>
+  <div class="tabs" role="tablist" id="tabs"><span class="pill" id="pill" aria-hidden="true"></span><button type="button" role="tab" id="tabA" aria-selected="true">안드로이드</button><button type="button" role="tab" id="tabI" aria-selected="false">iOS (아이폰)</button></div>
+  <div class="panes" id="panes"><div id="paneA" role="tabpanel"><ol>
    <li><b>1</b><span><strong>Chrome</strong>으로 이 사이트를 열고, 오른쪽 위 <strong>⋮ (점 세 개)</strong> 메뉴를 눌러요.</span><i>⋮</i></li>
    <li><b>2</b><span><strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 눌러요.</span><i>＋</i></li>
    <li><b>3</b><span>이름을 확인하고 <strong>추가</strong>(또는 <strong>설치</strong>)를 누르면 끝!</span><i>✓</i></li></ol>
@@ -316,7 +326,7 @@ h1{font-size:24px}
    <li><b>1</b><span><strong>Safari</strong>로 이 사이트를 열고, 아래쪽 가운데 <strong>공유 버튼</strong>(네모에서 화살표가 위로 나온 모양)을 눌러요.</span><i>⬆︎</i></li>
    <li><b>2</b><span>목록을 아래로 내려 <strong>홈 화면에 추가</strong>를 눌러요.</span><i>＋</i></li>
    <li><b>3</b><span>오른쪽 위 <strong>추가</strong>를 누르면 끝!</span><i>✓</i></li></ol>
-   <p class="tip">아이폰은 Safari에서 하는 게 가장 확실해요. 다른 브라우저에는 이 메뉴가 없을 수 있어요.</p></div>
+   <p class="tip">아이폰은 Safari에서 하는 게 가장 확실해요. 다른 브라우저에는 이 메뉴가 없을 수 있어요.</p></div></div>
   <button type="button" class="close" id="a2hsClose">닫기</button>
  </div></div>
  <button type="button" class="pbtn" id="pbtn" aria-label="내 프로필" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#13161d" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.4-4 4.3-6 7.5-6s6.1 2 7.5 6" stroke-linecap="round"/></svg></button>
@@ -874,9 +884,28 @@ map.on('touchstart',()=>{$('prof').classList.remove('on');$('pbtn').setAttribute
  setTimeout(start,1200);
  $('noteAx').onclick=()=>{A.classList.remove('on');ls.set('muffin-noteA',String(Date.now()));setTimeout(showB,350)};
  $('noteBlater').onclick=()=>{B.classList.remove('on');ls.set('muffin-a2hs-later',String(Date.now()))};
- const tab=ios=>{$('tabA').setAttribute('aria-selected',!ios);$('tabI').setAttribute('aria-selected',ios);$('paneA').hidden=ios;$('paneI').hidden=!ios};
- $('tabA').onclick=()=>tab(false);$('tabI').onclick=()=>tab(true);
- $('noteBgo').onclick=()=>{B.classList.remove('on');ls.set('muffin-a2hs-later',String(Date.now()));tab(isIOS);S.classList.add('on');setTimeout(()=>{try{$('a2hsClose').focus()}catch(_){}},50)};
+ // 탭 바꾸기: 유리 알약이 옆으로 늘어나며 미끄러지고, 도착하면 탱글하게 튕김. 설명도 같은 방향으로 밀려 바뀜
+ let cur=null;const pill=$('pill');const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const tab=(ios,anim)=>{
+  if(cur===ios)return;const prev=cur;cur=ios;
+  $('tabA').setAttribute('aria-selected',!ios);$('tabI').setAttribute('aria-selected',ios);
+  const w=$('tabs').clientWidth/2-1.5,to=ios?w:0,from=ios?0:w,dir=ios?1:-1;
+  pill.style.transform=`translateX(${to}px)`;
+  const inP=ios?$('paneI'):$('paneA'),outP=ios?$('paneA'):$('paneI');
+  if(!anim||prev===null||rm){outP.hidden=true;inP.hidden=false;return}
+  pill.animate([{transform:`translateX(${from}px) scale(1,1)`},{transform:`translateX(${from+(to-from)*.45}px) scale(1.22,.88)`,offset:.4},
+   {transform:`translateX(${to+dir*6}px) scale(.94,1.06)`,offset:.72},{transform:`translateX(${to-dir*2}px) scale(1.02,.98)`,offset:.88},{transform:`translateX(${to}px) scale(1,1)`}],
+   {duration:520,easing:'cubic-bezier(.3,.7,.2,1)'});
+  // 나가는 설명과 들어오는 설명을 겹쳐서 동시에 움직임 (중간에 빈 화면이 없게)
+  outP.style.cssText='position:absolute;left:0;right:0;top:0';inP.hidden=false;
+  outP.animate([{transform:'translateX(0)',opacity:1},{transform:`translateX(${-dir*60}px)`,opacity:0}],{duration:260,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).onfinish=()=>{outP.hidden=true;outP.style.cssText='';outP.getAnimations().forEach(a=>a.cancel())};
+  inP.animate([{transform:`translateX(${dir*60}px)`,opacity:0},{transform:'translateX(0)',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'});
+ };
+ addEventListener('resize',()=>{if(cur!==null)pill.style.transform=`translateX(${cur?$('tabs').clientWidth/2-1.5:0}px)`});
+ // 설명 부분을 옆으로 밀어도 탭이 바뀜
+ {let sx=null;$('panes').addEventListener('pointerdown',e=>{sx=e.clientX});$('panes').addEventListener('pointerup',e=>{if(sx==null)return;const d=e.clientX-sx;sx=null;if(Math.abs(d)>50)tab(d<0,true)})}
+ $('tabA').onclick=()=>tab(false,true);$('tabI').onclick=()=>tab(true,true);
+ $('noteBgo').onclick=()=>{B.classList.remove('on');ls.set('muffin-a2hs-later',String(Date.now()));S.classList.add('on');cur=null;requestAnimationFrame(()=>tab(isIOS,false));setTimeout(()=>{try{$('a2hsClose').focus()}catch(_){}},50)};
  const close=()=>S.classList.remove('on');$('a2hsClose').onclick=close;S.addEventListener('click',e=>{if(e.target===S)close()});
  addEventListener('keydown',e=>{if(e.key==='Escape'&&S.classList.contains('on'))close()});
  // 검색창이나 프로필 창이 열리면 작은 알림은 잠깐 숨김
