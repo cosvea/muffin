@@ -261,6 +261,18 @@ const map=new maplibregl.Map({container:'map',localIdeographFontFamily:'HEEJOY, 
 // 지역 이름 글자(숫자·가운뎃점 포함)를 모두 히조이체로 기기에서 직접 그리게 함 (외부 글꼴 서버 없이)
 try{const gm=map.style&&map.style.glyphManager;if(gm)gm._doesCharSupportLocalGlyph=()=>true}catch(_){}
 // 회전: 두 손가락 비틀기(폰), 오른쪽 클릭 끌기·Ctrl+끌기(컴퓨터), Shift+←→(키보드). 기울이기는 쓰지 않음
+// 화면에 닿아 있는 손가락 수 (가장자리 확대와 지도 회전이 서로 엉키지 않게 하는 데 씀)
+let fingers=0;
+addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')fingers++},true);
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(e.pointerType!=='mouse')fingers=Math.max(0,fingers-1)},true);
+addEventListener('touchend',e=>{if(!e.touches.length)fingers=0},true);addEventListener('touchcancel',e=>{if(!e.touches.length)fingers=0},true);
+// 컴퓨터에서 오른쪽 버튼으로 돌릴 때 브라우저 메뉴가 떠서 지도가 멈춘 것처럼 되는 것을 막음
+$('map').addEventListener('contextmenu',e=>e.preventDefault());
+// 문제가 생기면 화면 위쪽에 원인을 잠깐 보여 줌 (버그 찾기용)
+const showErr=m=>{try{const h=$('hint');h.textContent='오류: '+String(m).slice(0,140);h.classList.add('on');clearTimeout(showErr.t);showErr.t=setTimeout(()=>h.classList.remove('on'),8000)}catch(_){}};
+addEventListener('error',e=>{if(e&&e.message)showErr(e.message)});
+addEventListener('unhandledrejection',e=>{const r=e&&e.reason;if(r&&r.name!=='AbortError')showErr(r.message||r)});
+map.on('error',e=>{const m=e&&e.error&&e.error.message||'';if(m&&!/fetch|Failed to load|NetworkError|404|AJAXError|Load failed/i.test(m))showErr(m)});
 map.touchZoomRotate.enableRotation();map.keyboard.enableRotation();map.dragRotate.enable();
 try{map.touchPitch.disable()}catch(_){}
 // 젠리처럼: 손을 떼면 길게 미끄러지고, 휠·핀치 확대는 끊김 없이 연속으로
@@ -422,7 +434,7 @@ new MutationObserver(recolor).observe(document.documentElement,{attributes:true,
   let y0=0,z0=0,hist=[];
   const zoomAt=y=>{const[a,b]=range();return Math.min(b,Math.max(a,z0+(y0-y)/H()*10))};
   const yIn=e=>e.clientY-$('map').getBoundingClientRect().top;
-  s.z.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();map.stop();s.z.setPointerCapture(e.pointerId);
+  s.z.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&fingers>1)return;e.preventDefault();e.stopPropagation();map.stop();s.z.setPointerCapture(e.pointerId);
    s.active=true;s.target=34;s.ty=s.y=yIn(e);y0=e.clientY;z0=map.getZoom();hist=[[performance.now(),z0]];kick()});
   s.z.addEventListener('pointermove',e=>{if(!s.active)return;s.ty=yIn(e);zTarget=zoomAt(e.clientY);
    hist.push([performance.now(),zTarget]);if(hist.length>6)hist.shift();
@@ -584,7 +596,7 @@ map.on('touchstart',()=>{$('prof').classList.remove('on');$('pbtn').setAttribute
  const cb=$('cbtn'),needle=$('cneedle');
  const upd=()=>{const b=map.getBearing();needle.style.transform=`rotate(${-b}deg)`;cb.classList.toggle('on',Math.abs(b)>.5)};
  map.on('rotate',upd);map.on('load',upd);upd();
- map.on('rotateend',()=>{const b=map.getBearing();if(Math.abs(b)>.5&&Math.abs(b)<7)map.easeTo({bearing:0,duration:250})});
+ map.on('rotateend',()=>{setTimeout(()=>{if(map.isRotating()||map.isMoving()||fingers>0)return;const b=map.getBearing();if(Math.abs(b)>.5&&Math.abs(b)<7)map.easeTo({bearing:0,duration:250})},60)});
  cb.onclick=()=>map.easeTo({bearing:0,pitch:0,duration:450,easing:t=>1-Math.pow(1-t,3)});
 }
 const pinEl=(c,op)=>{const d=document.createElement('div');d.className='pin';if(op)d.style.opacity=op;d.innerHTML=`<svg width="22" height="30" viewBox="0 0 22 30"><ellipse cx="11" cy="29" rx="4" ry="1.4" fill="rgba(0,0,0,.28)"/><path d="M11 29C11 29 2 17 2 11a9 9 0 0 1 18 0c0 6-9 18-9 18z" fill="${esc(c)}" stroke="#fff" stroke-width="1.5"/><circle cx="11" cy="11" r="3.4" fill="#fff"/></svg>`;return d};
