@@ -62,6 +62,11 @@ h1 i{display:inline-block;width:14px;height:14px;border-radius:50%;background:va
 .ml.in{animation:lblin .2s ease-out}
 @keyframes lblin{from{opacity:0}to{opacity:1}}
 .pin{cursor:pointer}
+.cbtn{position:absolute;z-index:1001;top:calc(max(14px,env(safe-area-inset-top)) + 64px);right:calc(max(14px,env(safe-area-inset-right)) + 4px);width:44px;height:44px;border:0;border-radius:50%;background:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.22);touch-action:manipulation;opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1)}
+.cbtn.on{opacity:1;transform:none;pointer-events:auto}
+.cbtn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.cbtn svg{display:block}
+
 
 /* ── 처음 들어올 때 안내 4장 + 로그인 ── */
 .ob{position:absolute;inset:0;z-index:3000;background:#a3f6f9;color:#13161d;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -188,6 +193,7 @@ h1{font-size:24px}
   <div class="edge r" id="er" role="slider" aria-label="오른쪽 가장자리를 위아래로 쓸어 확대·축소" tabindex="0"></div>
   <button type="button" class="sbtn" id="sbtn" aria-label="위치 검색" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
   <div class="sbar" id="sbar"><input id="sq" type="search" placeholder="동네, 장소, 역, 도시 이름 검색" autocomplete="off" enterkeyhint="search" aria-label="지역 이름 검색" aria-controls="sres"><ul class="sres" id="sres" role="listbox"></ul></div>
+  <button type="button" class="cbtn" id="cbtn" aria-label="지도를 북쪽이 위로 오게 되돌리기"><svg id="cneedle" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2.5l4.6 11.5H9.4z" fill="#e6261f"/><path d="M14 25.5L9.4 14h9.2z" fill="#c3cad6"/><circle cx="14" cy="14" r="2" fill="#fff"/><text x="14" y="11.2" text-anchor="middle" font-size="6.5" fill="#fff" font-family="system-ui,sans-serif" font-weight="700">N</text></svg></button>
   <button type="button" class="lbtn" id="lbtn" aria-label="내 현재 위치로 이동"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0a5cff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2" fill="#0a5cff" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg></button>
   <button type="button" class="write" id="write">핀꽂기</button>
   <div class="hint" id="hint" role="status"></div>
@@ -251,10 +257,12 @@ if(!maplibregl.supported||(maplibregl.supported&&!maplibregl.supported())){}
 const c0=C();
 const map=new maplibregl.Map({container:'map',localIdeographFontFamily:'HEEJOY, sans-serif',pixelRatio:Math.min(window.devicePixelRatio||1,2),style:{version:8,glyphs:'local://{fontstack}/{range}',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':c0.sea}}]},
  center:[127.8,36.4],zoom:6,minZoom:1,maxZoom:15.5,attributionControl:false,
- dragRotate:false,pitchWithRotate:false,touchPitch:false,renderWorldCopies:true,fadeDuration:220,maxPitch:0});
+ dragRotate:true,pitchWithRotate:false,touchPitch:false,renderWorldCopies:true,fadeDuration:220,maxPitch:0});
 // 지역 이름 글자(숫자·가운뎃점 포함)를 모두 히조이체로 기기에서 직접 그리게 함 (외부 글꼴 서버 없이)
 try{const gm=map.style&&map.style.glyphManager;if(gm)gm._doesCharSupportLocalGlyph=()=>true}catch(_){}
-map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
+// 회전: 두 손가락 비틀기(폰), 오른쪽 클릭 끌기·Ctrl+끌기(컴퓨터), Shift+←→(키보드). 기울이기는 쓰지 않음
+map.touchZoomRotate.enableRotation();map.keyboard.enableRotation();map.dragRotate.enable();
+try{map.touchPitch.disable()}catch(_){}
 // 젠리처럼: 손을 떼면 길게 미끄러지고, 휠·핀치 확대는 끊김 없이 연속으로
 map.dragPan.enable({linearity:.3,easing:t=>1-Math.pow(1-t,3),deceleration:2600,maxSpeed:1400});
 map.scrollZoom.setWheelZoomRate(1/320);map.scrollZoom.setZoomRate(1/90);
@@ -569,6 +577,16 @@ function drawProfile(){
 $('pbtn').onclick=()=>{const box=$('prof'),on=!box.classList.contains('on');if(on)drawProfile();box.classList.toggle('on',on);$('pbtn').setAttribute('aria-expanded',on)};
 map.on('mousedown',()=>{$('prof').classList.remove('on');$('pbtn').setAttribute('aria-expanded','false')});
 map.on('touchstart',()=>{$('prof').classList.remove('on');$('pbtn').setAttribute('aria-expanded','false')});
+// ── 지도 회전 ──
+// 돌리면 오른쪽 위 검색 버튼 아래에 나침반이 나타나고, 누르면 북쪽이 위로 오게 부드럽게 되돌아감.
+// 북쪽에서 7도 이내로 돌리다 놓으면 저절로 북쪽에 딱 맞춰짐 (다른 지도 앱처럼).
+{
+ const cb=$('cbtn'),needle=$('cneedle');
+ const upd=()=>{const b=map.getBearing();needle.style.transform=`rotate(${-b}deg)`;cb.classList.toggle('on',Math.abs(b)>.5)};
+ map.on('rotate',upd);map.on('load',upd);upd();
+ map.on('rotateend',()=>{const b=map.getBearing();if(Math.abs(b)>.5&&Math.abs(b)<7)map.easeTo({bearing:0,duration:250})});
+ cb.onclick=()=>map.easeTo({bearing:0,pitch:0,duration:450,easing:t=>1-Math.pow(1-t,3)});
+}
 const pinEl=(c,op)=>{const d=document.createElement('div');d.className='pin';if(op)d.style.opacity=op;d.innerHTML=`<svg width="22" height="30" viewBox="0 0 22 30"><ellipse cx="11" cy="29" rx="4" ry="1.4" fill="rgba(0,0,0,.28)"/><path d="M11 29C11 29 2 17 2 11a9 9 0 0 1 18 0c0 6-9 18-9 18z" fill="${esc(c)}" stroke="#fff" stroke-width="1.5"/><circle cx="11" cy="11" r="3.4" fill="#fff"/></svg>`;return d};
 const coarse=matchMedia('(pointer:coarse)').matches;
 // 휴대폰에서는 위쪽 글쓰기 창과 아래쪽 키보드 사이에 핀이 보이도록 살짝 아래로 맞춤
